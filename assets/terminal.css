@@ -1,0 +1,55 @@
+<style>
+:root {
+    --mp-forest: #173E39;
+    --mp-copper: #B66A49;
+    --mp-border: #D8D2C6;
+    --mp-serif: Georgia, "Times New Roman", serif;
+}
+.stApp {
+    font-variant-numeric: tabular-nums lining-nums;
+}
+.stMainBlockContainer {
+    padding-top: 3.7rem;
+}
+.mp-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem 1.5rem;
+    border-top: 2px solid var(--mp-forest);
+    border-bottom: 1px solid var(--mp-border);
+    padding: .8rem 0 .7rem;
+    color: var(--mp-forest);
+}
+.mp-wordmark {
+    font: normal clamp(2.25rem, 5vw, 3.45rem)/1 var(--mp-serif);
+    letter-spacing: -.06em;
+}
+.mp-subtitle {
+    font-size: .86rem;
+    letter-spacing: .055em;
+}
+.mp-section {
+    font: normal clamp(1.4rem, 2.3vw, 1.8rem)/1.25 var(--mp-serif);
+    color: var(--mp-forest);
+    border-top: 1px solid var(--mp-border);
+    padding-top: .6rem;
+    margin-top: .6rem;
+}
+.mp-rate-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    border-top: 1px solid var(--mp-border);
+    border-bottom: 1px solid var(--mp-border);
+    column-gap: .8rem;
+    row-gap: .5rem;
+    padding: .7rem 0;
+}
+.mp-rate-cell { padding: .25rem 0; }
+.mp-rate-value {
+    font: normal 1.55rem/1.6 Arial, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--mp-forest);
+}
+.mp-rate-date { color: #555953; font-size: .78rem; }
+</style>

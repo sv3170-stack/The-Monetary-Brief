@@ -1,13 +1,16 @@
 [theme]
-base = "dark"
-primaryColor = "#66DBC2"
-backgroundColor = "#0B111B"
-secondaryBackgroundColor = "#141E2E"
-textColor = "#E3EBF5"
+base = "light"
+primaryColor = "#173E39"
+backgroundColor = "#F8F5EE"
+secondaryBackgroundColor = "#EDE9DF"
+textColor = "#242724"
 font = "sans serif"
+headingFont = "serif"
+borderColor = "#D8D2C6"
+showWidgetBorder = true
 
 [browser]
 gatherUsageStats = false
 
-[server]
-address = "127.0.0.1"
+[client]
+toolbarMode = "minimal"

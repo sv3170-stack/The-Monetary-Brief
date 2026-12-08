@@ -1,6 +1,6 @@
 # MacroPulse
 
-MacroPulse is a Streamlit terminal for tracking central bank policy divergence, headline inflation, and G10 foreign exchange. Milestone 1 covers the Federal Reserve, European Central Bank, Bank of England, Bank of Japan, and Reserve Bank of Australia, plus EUR/USD, GBP/USD, USD/JPY, and AUD/USD.
+MacroPulse is a Streamlit terminal for tracking central bank policy divergence, headline inflation, and G10 foreign exchange. The research terminal covers the Federal Reserve, European Central Bank, Bank of England, Bank of Japan, and Reserve Bank of Australia, plus EUR/USD, GBP/USD, USD/JPY, and AUD/USD.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Use Python 3.13. From the repository root on macOS or Linux:
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
 On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Open [http://127.0.0.1:8501](http://127.0.0.1:8501). The first load fetches data over HTTPS. Every configured feed is public and keyless.
@@ -20,10 +20,12 @@ python -m src.data      # Force a feed refresh and print validated coverage
 python -m pytest -q    # Run data-processing tests
 ```
 
-- **Market Overview** shows the latest validated observation for each exchange rate, policy rate, and inflation series.
-- **Monetary Policy** charts the history of policy rates and headline inflation.
-- **FX Analytics** charts each pair alongside the same-date policy rate spread in percentage points. The spread is base-currency rate minus quote-currency rate.
-- **Methodology** lists source URLs, download endpoints, units, frequency, first and latest observation, and the last validated download time for each feed.
+The ivory, forest green, copper and slate interface uses a serif masthead, horizontal navigation, and a shared research chart theme. On Streamlit Community Cloud, select `app.py` as the entry point and Python 3.13 as the runtime. The app sources its own public data at startup.
+
+- **Market Overview** opens with a data-driven Global Macro Brief, a dated policy-rate strip, historical policy rates, recent moves, indicative real-rate comparisons, and a compact FX table.
+- **Central Banks** shows dated policy and inflation observations, 3-, 6-, and 12-month changes, bank profiles, a 5×5 policy differential matrix, and historical policy, cumulative change, and inflation charts.
+- **FX Research** filters by currency pair and calendar-month range. It shows FX and policy charts, rolling correlations, OLS fitted lines and estimates, and chronological holdout results. CSV exports include the aligned monthly data, model estimates and metrics, and holdout predictions with observation dates.
+- **Methodology** documents the research formulas, interpretation limits, and source inventory with first and latest observations, feed links, and UTC validation times.
 
 ## Policy rates
 
@@ -59,6 +61,23 @@ These Federal Reserve H.10 series via FRED contain daily noon New York buying ra
 | GBP/USD | [DEXUSUK](https://fred.stlouisfed.org/series/DEXUSUK) | USD per GBP |
 | USD/JPY | [DEXJPUS](https://fred.stlouisfed.org/series/DEXJPUS) | JPY per USD |
 | AUD/USD | [DEXUSAL](https://fred.stlouisfed.org/series/DEXUSAL) | USD per AUD |
+
+## Statistical methodology
+
+| Measure | Calculation and interpretation |
+| --- | --- |
+| Policy differential | `100 × (base rate − quote rate)` in basis points. Heatmap rows are base currencies and columns are quote currencies. All five rates must share an observation date. |
+| Indicative real policy rate | `nominal policy rate − latest YoY headline inflation`. The app displays both dates and the inflation frequency. The measure uses backward-looking inflation and carries no inference about expected real yields. |
+| Policy direction | Each horizon compares the latest rate with the last value on or within seven days before its 3-, 6-, or 12-month calendar anchor. A positive, negative, or zero 3-month change indicates tightening, easing, or unchanged. Cumulative change is the net difference from each bank’s first valid rate. |
+| FX fixing | H.10 quotations are in units of the quote currency per one unit of the base currency. The last fixing within seven days of month-end represents each completed calendar month. The two policy inputs must share a date in that month, strictly earlier than the fixing and within seven days. |
+| FX log return and spread change | `100 × ln(FX[t] / FX[t−1])` and `spread[t] − spread[t−1]`. A positive return means the base currency appreciates. Both computations use consecutive calendar months and require their input values. |
+| Pearson and rolling correlations | Paired monthly spread changes and FX log returns. Rolling 12- and 36-month windows require every paired month and variation in both series. The strongest and weakest findings rank absolute correlations, with signed coefficients and sample sizes shown separately. |
+| Contemporaneous OLS | `FX return[t] = intercept + slope × spread change[t] + error[t]`. Regressions use complete aligned observations. The output reports conventional two-sided p-values, 95% intervals, R², and sample sizes. Slope units are percentage points of return per basis point. |
+| Lagged OLS and holdout | `FX return[t] = intercept + slope × spread[t−1] + error[t]`. The first 80% of eligible rows fit a single model, with at least 24 training and 6 holdout observations. The remaining rows provide RMSE, MAE, and OOS R² relative to forecasting the training-set mean. Negative OOS R² indicates higher squared error than that benchmark. |
+
+Daily observations are neither interpolated nor carried over unsupported months. Source gaps stay visible, including the BoJ policy gap. Data just before a selected month range can supply the first return or lag. Downloads include the FX and policy observation dates for auditing that alignment.
+
+Source dates describe observations and reference periods. Publication lags and historical revisions mean that the latest historical downloads are not assured point-in-time vintages. The holdout enforces chronological row ordering and prior-dated predictors. It does not reconstruct historical release calendars. P-values and intervals use classical OLS assumptions, and serial dependence, heteroskedasticity, multiple comparisons, and differing pair samples can limit inference. Results are exploratory and provide neither causal evidence nor trading recommendations.
 
 ## Validation and freshness
 
