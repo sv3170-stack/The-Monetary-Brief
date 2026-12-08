@@ -222,7 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# MacroPulse local data and credential overrides
+# Local data and credential overrides
 .macropulse-cache/
 .env.*
 !.env.example

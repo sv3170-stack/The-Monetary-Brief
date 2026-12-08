@@ -1,4 +1,4 @@
-"""MacroPulse editorial terminal."""
+"""The Monetary Brief editorial application."""
 
 from datetime import datetime, timezone
 from html import escape
@@ -25,6 +25,10 @@ from src.research import (
     FX_RETURN, SPREAD, SPREAD_CHANGE, explanatory_regression, monthly_fx_panel,
     paired_sample, pearson_correlation, rolling_correlations,
 )
+
+PUBLICATION_NAME = "The Monetary Brief"
+PUBLICATION_SUBTITLE = "Global Monetary Policy & FX Research"
+EXPORT_PREFIX = "the-monetary-brief"
 
 BANKS = {
     "USD": ("Federal Reserve", "fed", "us_cpi", "Target range midpoint"),
@@ -281,7 +285,7 @@ def regression_results(regression):
 
 
 def download(label, records, name):
-    st.download_button(label, records.to_csv().encode(), file_name=name, mime="text/csv")
+    st.download_button(label, records.to_csv().encode(), file_name=f"{EXPORT_PREFIX}-{name}", mime="text/csv")
 
 
 def comparison_findings(comparisons):
@@ -418,7 +422,7 @@ def historical_windows_view(windows, pair):
                  f"{strongest[count]} paired months).")
     st.caption("FX log returns sum observed months. Volatility is the monthly sample standard deviation × √12. "
                "The spread is the mean of available end-period observations. Short windows and small samples limit comparisons.")
-    download("Historical window statistics", windows.set_index(["Research window", "Pair"]), "macro-historical-windows.csv")
+    download("Historical window statistics", windows.set_index(["Research window", "Pair"]), "historical-windows.csv")
 
 
 def market_history_view(panel, pair, unit, policies, data, start, end, selected, correlations, model):
@@ -604,10 +608,32 @@ def methodology(data, today):
     })
 
 
-st.set_page_config(page_title="MacroPulse", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title=PUBLICATION_NAME, layout="wide", initial_sidebar_state="collapsed")
 st.html((Path(__file__).parent / "assets" / "terminal.css").read_text())
-st.html('<header class="mp-masthead"><div class="mp-wordmark">MacroPulse</div>'
-        '<div class="mp-subtitle">Monetary Policy &amp; Currency Intelligence</div></header>')
+# Streamlit controls the tab title. Set publication tags in the browser's document head.
+st.html(
+    f'<header class="mp-masthead"><div class="mp-wordmark">{escape(PUBLICATION_NAME)}</div>'
+    f'<div class="mp-subtitle">{escape(PUBLICATION_SUBTITLE)}</div></header>'
+    """<script>
+    (() => {
+        const wordmark = document.querySelector(".mp-wordmark").textContent;
+        const subtitle = document.querySelector(".mp-subtitle").textContent;
+        for (const [attribute, key, content] of [
+            ["name", "application-name", wordmark],
+            ["name", "description", subtitle],
+            ["property", "og:title", wordmark],
+            ["property", "og:description", subtitle],
+            ["property", "og:site_name", wordmark],
+        ]) {
+            const tag = document.head.querySelector(`meta[${attribute}="${key}"]`) ||
+                document.head.appendChild(document.createElement("meta"));
+            tag.setAttribute(attribute, key);
+            tag.content = content;
+        }
+    })();
+    </script>""",
+    unsafe_allow_javascript=True,
+)
 nav_col, refresh_col = st.columns([5, 1], vertical_alignment="center")
 with nav_col:
     page = st.radio("Research navigation", PAGES, horizontal=True, label_visibility="collapsed")
@@ -642,3 +668,8 @@ elif page == "FX Research":
     fx_research(data, today, policies)
 else:
     methodology(data, today)
+
+st.html(
+    f'<footer class="mp-footer"><strong>{escape(PUBLICATION_NAME)}</strong>'
+    f'<span>{escape(PUBLICATION_SUBTITLE)}</span></footer>'
+)

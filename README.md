@@ -1,6 +1,8 @@
-# MacroPulse
+# The Monetary Brief
 
-MacroPulse is a Streamlit terminal for tracking central bank policy divergence, headline inflation, G10 foreign exchange, and macroeconomic factors. The research terminal covers the Federal Reserve, European Central Bank, Bank of England, Bank of Japan, and Reserve Bank of Australia, plus EUR/USD, GBP/USD, USD/JPY, and AUD/USD.
+*Global Monetary Policy & FX Research*
+
+The Monetary Brief is a Streamlit terminal for tracking central bank policy divergence, headline inflation, G10 foreign exchange, and macroeconomic factors. The research terminal covers the Federal Reserve, European Central Bank, Bank of England, Bank of Japan, and Reserve Bank of Australia, plus EUR/USD, GBP/USD, USD/JPY, and AUD/USD.
 
 The research asks how nominal and inflation-adjusted policy gaps vary across central banks, how those gaps relate to FX returns across historical windows, and whether added macro factors improve a fixed model on unseen months.
 
@@ -33,11 +35,13 @@ python -m pytest -q    # Run data-processing tests
 ## Deploy to Streamlit Community Cloud
 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and connect the GitHub account that can deploy the repository.
-2. Select **Create app**, then **Yup, I have an app**. Enter `sv3170-stack/MacroPulse` as the repository, `main` as the branch, and `app.py` as the main file path.
+2. Select **Create app**, then **Yup, I have an app**. Select this repository under `sv3170-stack`, enter `main` as the branch, and use `app.py` as the main file path.
 3. Open **Advanced settings**, select **Python 3.13**, leave **Secrets** blank, and click **Save**.
 4. Click **Deploy**. Open the assigned `streamlit.app` URL after the build, and verify access in a signed-out browser and the source statuses in Methodology.
 
 Community Cloud installs the pinned `requirements.txt` and the app fetches its public data over HTTPS. The last-good cache is local to the running instance and can disappear on restart. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+
+For an existing deployment, change its public subdomain in **Settings → General** and verify the new URL before updating shared links. A GitHub repository rename changes the app’s deployment coordinates. Keep the existing repository name for uninterrupted hosting. If both names must change, schedule a cutover and follow Streamlit’s delete, rename, and redeploy sequence. [App settings](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/app-settings) · [Changing GitHub coordinates](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/rename-your-app)
 
 ## Key features
 
@@ -45,7 +49,7 @@ The ivory, forest green, copper and slate interface uses a serif masthead, horiz
 
 - **Market Overview** opens with a data-driven Global Macro Brief, a dated policy-rate strip, historical policy rates, recent moves, indicative real-rate comparisons, and a compact FX table.
 - **Central Banks** shows dated policy and inflation observations, 3-, 6-, and 12-month changes, bank profiles, a 5×5 policy differential matrix, and historical policy, cumulative change, and inflation charts.
-- **FX Research** filters by currency pair and calendar-month range. The findings, model comparison, historical windows, and market history tabs organize the research. CSV exports include monthly features and observation dates, HAC estimates and model scores, holdout predictions, and historical window statistics.
+- **FX Research** filters by currency pair and calendar-month range. The findings, model comparison, historical windows, and market history tabs organize the research. CSV exports use the `the-monetary-brief-` filename prefix and include monthly features and observation dates, HAC estimates and model scores, holdout predictions, and historical window statistics.
 - **Methodology** documents the research formulas, interpretation limits, and source inventory with first and latest observations, feed links, and UTC validation times.
 
 ## Architecture

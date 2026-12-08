@@ -1,4 +1,4 @@
-"""Publication-style Plotly charts for MacroPulse."""
+"""Publication-style Plotly charts for The Monetary Brief."""
 
 import numpy as np
 import plotly.graph_objects as go
