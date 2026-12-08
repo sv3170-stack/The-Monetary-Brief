@@ -76,6 +76,8 @@ def oecd(key, label, area, frequency):
     )
 
 
+MACRO_FEED_KEYS = ("vix", "us10y", "wti")
+
 FEEDS = (
     fred("fed_lower", "Fed target range lower limit", "DFEDTARL", "% per year"),
     fred("fed_upper", "Fed target range upper limit", "DFEDTARU", "% per year"),
@@ -96,6 +98,9 @@ FEEDS = (
     fred("GBP/USD", "GBP/USD", "DEXUSUK", "USD per GBP", positive=True),
     fred("USD/JPY", "USD/JPY", "DEXJPUS", "JPY per USD", positive=True),
     fred("AUD/USD", "AUD/USD", "DEXUSAL", "USD per AUD", positive=True),
+    fred("vix", "Cboe Volatility Index (VIX)", "VIXCLS", "Index points", positive=True),
+    fred("us10y", "US Treasury 10-year constant maturity yield", "DGS10", "% per year"),
+    fred("wti", "WTI Cushing spot crude", "DCOILWTICO", "USD per barrel"),
 )
 FEED_BY_KEY = {feed.key: feed for feed in FEEDS}
 

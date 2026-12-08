@@ -113,3 +113,17 @@ def real_rate_chart(rates):
     styled(figure, height=285, hovermode="closest")
     figure.update_yaxes(title_text="Indicative real rate (%)")
     return figure
+
+
+def window_correlation_chart(matrix):
+    figure = go.Figure(go.Heatmap(
+        z=matrix.to_numpy(), x=list(matrix.columns), y=list(matrix.index),
+        colorscale=[[0, "#C98365"], [.5, IVORY], [1, "#7BA79F"]],
+        zmin=-1, zmax=1, xgap=2, ygap=2, hoverongaps=False,
+        texttemplate="%{z:+.2f}", textfont={"color": CHARCOAL},
+        colorbar={"title": "Pearson r", "thickness": 12},
+        hovertemplate="%{y} · %{x}<br>r = %{z:+.3f}<extra></extra>",
+    ))
+    styled(figure, height=300, hovermode="closest")
+    figure.update_yaxes(autorange="reversed")
+    return figure

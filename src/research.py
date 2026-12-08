@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from scipy.stats import t
+from statsmodels.stats.sandwich_covariance import S_hac_simple
 
 from src.analytics import basis_points, policy_spread
 
@@ -19,6 +21,7 @@ class Regression:
     coefficients: pd.DataFrame
     r_squared: float
     n: int
+    adjusted_r_squared: float
 
 
 @dataclass(frozen=True)
@@ -91,27 +94,53 @@ def pearson_correlation(panel: pd.DataFrame) -> tuple[float, int]:
     return float(sample[SPREAD_CHANGE].corr(sample[FX_RETURN])), len(sample)
 
 
-def _fit(sample: pd.DataFrame, predictor: str):
-    if len(sample) < 3 or sample.nunique().min() < 2:
+HAC_LAGS = 3
+
+
+def fit_ols(sample: pd.DataFrame, predictors: tuple[str, ...]):
+    if len(sample) <= len(predictors) + 1:
         return None
-    design = sm.add_constant(sample[[predictor]], has_constant="add")
-    fit = sm.OLS(sample[FX_RETURN], design).fit()
-    return fit
+    if predictors:
+        inputs = sample[list(predictors)]
+        scale = inputs.std()
+        if scale.eq(0).any() or sample[FX_RETURN].nunique() < 2:
+            return None
+        standardized = sm.add_constant((inputs - inputs.mean()) / scale, has_constant="add")
+        if np.linalg.matrix_rank(standardized) < standardized.shape[1]:
+            return None
+    design = sm.add_constant(sample[list(predictors)], has_constant="add")
+    return sm.OLS(sample[FX_RETURN], design).fit()
 
 
-def _summary(fit) -> Regression:
-    confidence = fit.conf_int()
-    coefficients = pd.DataFrame({
-        "Coefficient": fit.params, "p-value": fit.pvalues,
-        "95% CI lower": confidence.iloc[:, 0], "95% CI upper": confidence.iloc[:, 1],
-    }).rename(index={"const": "Intercept"})
-    coefficients.index.name = "Term"
-    return Regression(coefficients, float(fit.rsquared), int(fit.nobs))
+def regression_summary(fit, months: pd.PeriodIndex) -> Regression:
+    """Newey–West inference with missing calendar months left out of the score sums."""
+    elapsed = months.asi8 - months.asi8.min()
+    scores = np.zeros((int(elapsed.max()) + 1, len(fit.params)))
+    scores[elapsed] = fit.model.exog * np.asarray(fit.resid)[:, None]
+    # Zero score contributions preserve calendar distance without adding regression rows.
+    bread = np.asarray(fit.normalized_cov_params)
+    middle = S_hac_simple(scores, nlags=min(HAC_LAGS, len(scores) - 1))
+    covariance = bread @ middle @ bread * (fit.nobs / fit.df_resid)
+    errors = np.sqrt(np.clip(np.diag(covariance), 0, None))
+    coefficients = fit.params.to_numpy()
+    statistics = np.divide(coefficients, errors, out=np.full_like(errors, np.nan), where=errors > 0)
+    critical = t.ppf(.975, fit.df_resid)
+    summary = pd.DataFrame({
+        "Coefficient": coefficients, "HAC SE": errors,
+        "p-value": 2 * t.sf(np.abs(statistics), fit.df_resid),
+        "95% CI lower": coefficients - critical * errors,
+        "95% CI upper": coefficients + critical * errors,
+    }, index=fit.params.index).rename(index={"const": "Intercept"})
+    summary.index.name = "Term"
+    varying = np.ptp(fit.model.endog) > 0
+    return Regression(summary, float(fit.rsquared) if varying else np.nan, int(fit.nobs),
+                      float(fit.rsquared_adj) if varying else np.nan)
 
 
 def explanatory_regression(panel: pd.DataFrame) -> Regression | None:
-    fit = _fit(paired_sample(panel, SPREAD_CHANGE), SPREAD_CHANGE)
-    return _summary(fit) if fit is not None else None
+    sample = paired_sample(panel, SPREAD_CHANGE)
+    fit = fit_ols(sample, (SPREAD_CHANGE,))
+    return regression_summary(fit, sample.index) if fit is not None else None
 
 
 def predictive_regression(panel: pd.DataFrame) -> Prediction | None:
@@ -120,7 +149,7 @@ def predictive_regression(panel: pd.DataFrame) -> Prediction | None:
     train, test = sample.iloc[:split], sample.iloc[split:]
     if len(train) < 24 or len(test) < 6:
         return None
-    fit = _fit(train, LAGGED_SPREAD)
+    fit = fit_ols(train, (LAGGED_SPREAD,))
     if fit is None:
         return None
     predicted = fit.predict(sm.add_constant(test[[LAGGED_SPREAD]], has_constant="add"))
@@ -140,4 +169,4 @@ def predictive_regression(panel: pd.DataFrame) -> Prediction | None:
         "Predicted FX log return (%)": predicted,
         "Training mean FX log return (%)": train[FX_RETURN].mean(),
     })
-    return Prediction(_summary(fit), metrics, predictions)
+    return Prediction(regression_summary(fit, train.index), metrics, predictions)
